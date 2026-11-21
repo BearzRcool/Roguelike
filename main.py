@@ -104,7 +104,7 @@ while True:
             elif player_prevButton == "s":
                 speedy = 7
 
-            projectiles.append(Projectile(player.x,player.y, speedx, speedy))
+            projectiles.append(Projectile(player.center.x,player.center.y, speedx, speedy))
 
     for projectile in projectiles:
         projectile_rect = pygame.Rect(projectile.x, projectile.y, 10, 10)
