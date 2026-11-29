@@ -47,7 +47,6 @@ class Enemy():
         self.speed = speed
         self.rect = None
         self.distance = 0
-        self.dead = False
 
     def update(self):
         if player.rect.centerx - self.WIDTH < self.x:
@@ -100,7 +99,7 @@ for i in range(1):
     enemy.rect = pygame.Rect(enemy.x,enemy.y, 25, 25)
     enemies.append(enemy)
 
-closestEnemy = closest()
+closestEnemy = closest(enemies)
 
 clock = pygame.time.Clock()
 
@@ -171,16 +170,8 @@ while True:
 
         for projectile in projectiles:
             if enemy.rect.colliderect(projectile.rect):
-                enemy.dead = True
-                enemy.rect.x = -100
-                enemy.rect.y = -100
                 enemies.remove(enemy)
                 projectiles.remove(projectile)
-                if closestEnemy == enemy:
-                    try:
-                        closestEnemy = enemies[len(enemies)-1]
-                    except(IndexError):
-                        pass
                 break
 
     closestEnemy = closest(enemies)
