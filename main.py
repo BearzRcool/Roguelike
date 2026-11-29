@@ -13,15 +13,18 @@ screen = pygame.display.set_mode((SCREENWIDTH,SCREENHEIGHT))
 
 class Player():
     def __init__(self,x,y,speedx,speedy):
+        self.speed = PLAYERSPEED
         self.x = x
         self.y = y
-        self.speedx = speedx
-        self.speedy = speedy
+        self.vel = pygame.math.Vector2(speedx, speedy)
         self.rect = None
 
     def update(self):
-        self.x += self.speedx
-        self.y += self.speedy
+        if self.vel.length() > 0:
+            self.vel = self.vel.normalize() * self.speed
+
+        self.x += round(self.vel.x)
+        self.y += round(self.vel.y) 
 
 class Projectile():
     def __init__(self,x,y,speedx, speedy):
@@ -83,10 +86,30 @@ def closest(enemies):
     except(IndexError):
         return None
     
+def spawnEnemy(n):
+    if n == 1:
+        numx = random.randint(0,1) * SCREENWIDTH
+        numy = random.randint(0, SCREENHEIGHT)
+    elif n == 2:
+        numx = random.randint(0,SCREENWIDTH)
+        numy = random.randint(0, 1) * SCREENHEIGHT
+
+    enemy = Enemy(numx, numy, 3)
+    enemy.rect = pygame.Rect(enemy.x, enemy.y, 25, 25)
+    enemies.append(enemy)
+
+
+    
+
+
+
+
+TIMER_EVENT = pygame.event.custom_type()
+pygame.time.set_timer(TIMER_EVENT, 500) #how fast timer is, in miliseconds
 
 
         
-PLAYERSPEED = 5
+PLAYERSPEED = 7
 player = Player(300,300, 0, 0)
 
 
@@ -103,7 +126,6 @@ closestEnemy = closest(enemies)
 
 clock = pygame.time.Clock()
 
-player_prevButton = "a"
 
 while True:
     screen.fill("black")
@@ -119,25 +141,22 @@ while True:
 
         keys = pygame.key.get_pressed()
         if keys[pygame.K_a]:
-            player.speedx = -PLAYERSPEED
-            player_prevButton = "a"
+            player.vel.x = -PLAYERSPEED
+          
         elif keys[pygame.K_d]:
-            player.speedx = PLAYERSPEED
-            player_prevButton = "d"
+            player.vel.x = PLAYERSPEED
+            
         else:
-            player.speedx = 0
+            player.vel.x = 0
 
         if keys[pygame.K_w]:
-            player.speedy = -PLAYERSPEED
-            player_prevButton = "w"
+            player.vel.y = -PLAYERSPEED
+            
         elif keys[pygame.K_s]:
-            player.speedy = PLAYERSPEED
-            player_prevButton = "s"
+            player.vel.y = PLAYERSPEED
+            
         else:
-            player.speedy = 0
-
-        if event.type == pygame.KEYDOWN and event.key == pygame.K_e:
-            enemies.append(Enemy(0,0,3))
+            player.vel.y = 0
 
         if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE and len(enemies) != 0:
 
@@ -145,9 +164,13 @@ while True:
             speedy = (closestEnemy.rect.centery - player.rect.centery)/10
 
             projectiles.append(Projectile(player.rect.centerx,player.rect.centery, speedx, speedy))
+
+        elif event.type == TIMER_EVENT:
+           spawnEnemy(random.randint(1,2))
             
 
-    for projectile in projectiles:
+
+    for projectile in projectiles[:]:
         projectile.rect = pygame.Rect(projectile.x, projectile.y, 10, 10)
         pygame.draw.rect(screen, (0,100,0), projectile.rect)
         projectile.update()
