@@ -108,6 +108,11 @@ TIMER_EVENT = pygame.event.custom_type()
 pygame.time.set_timer(TIMER_EVENT, 500) #how fast timer is, in miliseconds
 
 
+SHOOTSPEED = 300
+SHOOT_EVENT = pygame.event.custom_type()
+pygame.time.set_timer(SHOOT_EVENT, SHOOTSPEED)
+
+
         
 PLAYERSPEED = 7
 player = Player(300,300, 0, 0)
@@ -122,7 +127,7 @@ for i in range(1):
     enemy.rect = pygame.Rect(enemy.x,enemy.y, 25, 25)
     enemies.append(enemy)
 
-closestEnemy = closest(enemies)
+
 
 clock = pygame.time.Clock()
 
@@ -158,14 +163,17 @@ while True:
         else:
             player.vel.y = 0
 
-        if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE and len(enemies) != 0:
+        if (event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE) or event.type == SHOOT_EVENT and len(enemies) != 0:
 
+            closestEnemy = closest(enemies)
             speedx = (closestEnemy.rect.centerx - player.rect.centerx)/10
             speedy = (closestEnemy.rect.centery - player.rect.centery)/10
+        
+            
 
             projectiles.append(Projectile(player.rect.centerx,player.rect.centery, speedx, speedy))
 
-        elif event.type == TIMER_EVENT:
+        elif event.type == TIMER_EVENT or keys[pygame.K_e]:
            spawnEnemy(random.randint(1,2))
             
 
@@ -188,16 +196,13 @@ while True:
         pygame.draw.rect(screen, (0,0,100), enemy.rect)
         enemy.update()
 
-        
-
-
+    
         for projectile in projectiles:
             if enemy.rect.colliderect(projectile.rect):
                 enemies.remove(enemy)
                 projectiles.remove(projectile)
                 break
 
-    closestEnemy = closest(enemies)
     
 
     player.update()
