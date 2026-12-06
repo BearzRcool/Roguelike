@@ -61,7 +61,7 @@ class Enemy():
         self.y = y
         self.speed = speed
         self.rect = None
-        self.distance = 0
+        self.FindDistance()
 
     def update(self):
         if player.rect.centerx - self.WIDTH < self.x:
@@ -117,10 +117,13 @@ def spawnXP(x, y):
 
 
 def levelUp():
-    global currentXP, XPNeeded, pause
+    global currentXP, XPNeeded, paused
     if currentXP >= XPNeeded:
         currentXP -= XPNeeded
-        XPNeeded = int(XPNeeded * 1.25)
+        XPNeeded = int(XPNeeded * 1.5)
+
+        paused = True
+
         
 
         print("Level up!")
@@ -164,96 +167,126 @@ for i in range(1):
 
 clock = pygame.time.Clock()
 
-
 while True:
-    screen.fill("black")
-    player.rect = pygame.Rect(player.x, player.y ,50, 50)
+   
+    if not paused:
+        pygame.mouse.set_visible(False)
+        screen.fill("black")
+        player.rect = pygame.Rect(player.x, player.y ,50, 50)
 
-    pygame.draw.rect(screen, (100,0,0), player.rect)
-    
-
-
-    for event in pygame.event.get():
-        if event.type == pygame.QUIT:
-            pygame.quit()
-
-        keys = pygame.key.get_pressed()
-        if keys[pygame.K_a]:
-            player.vel.x = -PLAYERSPEED
-          
-        elif keys[pygame.K_d]:
-            player.vel.x = PLAYERSPEED
-            
-        else:
-            player.vel.x = 0
-
-        if keys[pygame.K_w]:
-            player.vel.y = -PLAYERSPEED
-            
-        elif keys[pygame.K_s]:
-            player.vel.y = PLAYERSPEED
-            
-        else:
-            player.vel.y = 0
-
-        if (event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE) or event.type == SHOOT_EVENT and len(enemies) != 0:
-
-            closestEnemy = closest(enemies)
-            speedx = (closestEnemy.rect.centerx - player.rect.centerx)/10
-            speedy = (closestEnemy.rect.centery - player.rect.centery)/10
+        pygame.draw.rect(screen, (100,0,0), player.rect)
         
+
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+
+            keys = pygame.key.get_pressed()
+            if keys[pygame.K_a]:
+                player.vel.x = -PLAYERSPEED
             
+            elif keys[pygame.K_d]:
+                player.vel.x = PLAYERSPEED
+                
+            else:
+                player.vel.x = 0
 
-            projectiles.append(Projectile(player.rect.centerx,player.rect.centery, speedx, speedy))
+            if keys[pygame.K_w]:
+                player.vel.y = -PLAYERSPEED
+                
+            elif keys[pygame.K_s]:
+                player.vel.y = PLAYERSPEED
+                
+            else:
+                player.vel.y = 0
 
-        elif event.type == SPAWN_SPEED or keys[pygame.K_e]:
-           spawnEnemy(random.randint(1,2))
+            if (event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE) or event.type == SHOOT_EVENT and len(enemies) != 0:
+
+                closestEnemy = closest(enemies)
+                speedx = (closestEnemy.rect.centerx - player.rect.centerx)/10
+                speedy = (closestEnemy.rect.centery - player.rect.centery)/10
             
+                
+
+                projectiles.append(Projectile(player.rect.centerx,player.rect.centery, speedx, speedy))
+
+            elif event.type == SPAWN_SPEED or keys[pygame.K_e]:
+                spawnEnemy(random.randint(1,2))
+                
 
 
-    for projectile in projectiles[:]:
-        projectile.rect = pygame.Rect(projectile.x, projectile.y, 10, 10)
-        pygame.draw.rect(screen, (0,100,0), projectile.rect)
-        projectile.update()
+        for projectile in projectiles[:]:
+            projectile.rect = pygame.Rect(projectile.x, projectile.y, 10, 10)
+            pygame.draw.rect(screen, (0,100,0), projectile.rect)
+            projectile.update()
 
-        if projectile.x < 0 or projectile.x > SCREENWIDTH or projectile.y < 0 or projectile.y > SCREENHEIGHT:
-            projectiles.remove(projectile)
-
-
-
-    
-
-
-    for enemy in enemies[:]:
-        enemy.rect = pygame.Rect(enemy.x,enemy.y, 25,25)
-        pygame.draw.rect(screen, (0,0,100), enemy.rect)
-        enemy.update()
-
-    
-        for projectile in projectiles:
-            if enemy.rect.colliderect(projectile.rect):
-                enemies.remove(enemy)
+            if projectile.x < 0 or projectile.x > SCREENWIDTH or projectile.y < 0 or projectile.y > SCREENHEIGHT:
                 projectiles.remove(projectile)
-                spawnXP(enemy.rect.centerx, enemy.rect.centery)
-                break
 
-    for orb in xpOrbs:
-        orb.rect = pygame.Rect(orb.x, orb.y, orb.SIZE, orb.SIZE)
-        pygame.draw.rect(screen, (173, 216, 230), orb.rect)
-        orb.update()
 
-        if player.rect.colliderect(orb.rect):
-            currentXP += 1
-            xpOrbs.remove(orb)
+
+        
+
+
+        for enemy in enemies[:]:
+            enemy.rect = pygame.Rect(enemy.x,enemy.y, 25,25)
+            pygame.draw.rect(screen, (0,0,100), enemy.rect)
+            enemy.update()
+
+        
+            for projectile in projectiles:
+                if enemy.rect.colliderect(projectile.rect):
+                    enemies.remove(enemy)
+                    projectiles.remove(projectile)
+                    spawnXP(enemy.rect.centerx, enemy.rect.centery)
+                    break
+
+        for orb in xpOrbs:
+            orb.rect = pygame.Rect(orb.x, orb.y, orb.SIZE, orb.SIZE)
+            pygame.draw.rect(screen, (173, 216, 230), orb.rect)
+            orb.update()
+
+            if player.rect.colliderect(orb.rect):
+                currentXP += 5
+                xpOrbs.remove(orb)
+
+
+        
+
+        player.update()
+
+        
+
+
+        pygame.display.flip()
+        clock.tick(30)
 
 
     
+    elif paused:
+        pygame.mouse.set_visible(True)
+        mousePos = pygame.mouse.get_pos()
 
-    player.update()
 
-    
+        screen.fill("lightgreen")
+        option1 = pygame.Rect(75, 250, 50, 50)
+        pygame.draw.rect(screen, (0,0,255), option1)
+
+        option2 = pygame.Rect(275, 250, 50, 50)
+        pygame.draw.rect(screen, (0,255,0), option2)
+
+        option3 = pygame.Rect(475, 250, 50, 50)
+        pygame.draw.rect(screen, (255,0,0), option3)
 
 
-    pygame.display.flip()
-    clock.tick(30)
-    
+        
+        if pygame.mouse.get_pressed()[0]:
+            print("mouse pressed")
+
+        
+
+
+        pygame.display.flip()
+        clock.tick(30)
+
