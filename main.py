@@ -9,9 +9,19 @@ SCREENWIDTH = 600
 SCREENHEIGHT = 600
 screen = pygame.display.set_mode((SCREENWIDTH,SCREENHEIGHT))
 
+class XP():
+    SIZE = 15
+    def __init__(self, x, y):
+        self.x = x
+        self.y = y
+        self.rect = None
+
+    def update(self):
+        pass
 
 
 class Player():
+    SHOOTSPEED = 1000
     def __init__(self,x,y,speedx,speedy):
         self.speed = PLAYERSPEED
         self.x = x
@@ -25,6 +35,8 @@ class Player():
 
         self.x += round(self.vel.x)
         self.y += round(self.vel.y) 
+
+        levelUp()
 
 class Projectile():
     def __init__(self,x,y,speedx, speedy):
@@ -98,27 +110,50 @@ def spawnEnemy(n):
     enemy.rect = pygame.Rect(enemy.x, enemy.y, 25, 25)
     enemies.append(enemy)
 
+def spawnXP(x, y):
+    orb = XP(x, y)
+    orb.rect = pygame.Rect(orb.x, orb.x, orb.SIZE, orb.SIZE)
+    xpOrbs.append(orb)
 
+
+def levelUp():
+    global currentXP, XPNeeded, pause
+    if currentXP >= XPNeeded:
+        currentXP -= XPNeeded
+        XPNeeded = int(XPNeeded * 1.25)
+        
+
+        print("Level up!")
+    print(currentXP)
+    
     
 
+    
+currentXP = 0
+XPNeeded = 5
 
+paused = False
 
-
-TIMER_EVENT = pygame.event.custom_type()
-pygame.time.set_timer(TIMER_EVENT, 500) #how fast timer is, in miliseconds
-
-
-SHOOTSPEED = 300
-SHOOT_EVENT = pygame.event.custom_type()
-pygame.time.set_timer(SHOOT_EVENT, SHOOTSPEED)
-
-
-        
 PLAYERSPEED = 7
 player = Player(300,300, 0, 0)
 
 
+SPAWN_SPEED = pygame.event.custom_type()
+pygame.time.set_timer(SPAWN_SPEED, 500) #how fast timer is, in miliseconds
+
+
+
+SHOOT_EVENT = pygame.event.custom_type()
+pygame.time.set_timer(SHOOT_EVENT, player.SHOOTSPEED)
+
+
+        
+
+
+
 projectiles = []
+
+xpOrbs = []
 
 enemies = []
 
@@ -126,8 +161,6 @@ for i in range(1):
     enemy = Enemy(0,0,3)
     enemy.rect = pygame.Rect(enemy.x,enemy.y, 25, 25)
     enemies.append(enemy)
-
-
 
 clock = pygame.time.Clock()
 
@@ -173,7 +206,7 @@ while True:
 
             projectiles.append(Projectile(player.rect.centerx,player.rect.centery, speedx, speedy))
 
-        elif event.type == TIMER_EVENT or keys[pygame.K_e]:
+        elif event.type == SPAWN_SPEED or keys[pygame.K_e]:
            spawnEnemy(random.randint(1,2))
             
 
@@ -191,7 +224,7 @@ while True:
     
 
 
-    for enemy in enemies:
+    for enemy in enemies[:]:
         enemy.rect = pygame.Rect(enemy.x,enemy.y, 25,25)
         pygame.draw.rect(screen, (0,0,100), enemy.rect)
         enemy.update()
@@ -201,7 +234,18 @@ while True:
             if enemy.rect.colliderect(projectile.rect):
                 enemies.remove(enemy)
                 projectiles.remove(projectile)
+                spawnXP(enemy.rect.centerx, enemy.rect.centery)
                 break
+
+    for orb in xpOrbs:
+        orb.rect = pygame.Rect(orb.x, orb.y, orb.SIZE, orb.SIZE)
+        pygame.draw.rect(screen, (173, 216, 230), orb.rect)
+        orb.update()
+
+        if player.rect.colliderect(orb.rect):
+            currentXP += 1
+            xpOrbs.remove(orb)
+
 
     
 
@@ -212,3 +256,4 @@ while True:
 
     pygame.display.flip()
     clock.tick(30)
+    
