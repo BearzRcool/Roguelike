@@ -1,6 +1,7 @@
 import pygame
 import math
 import random
+import sys
 
 pygame.init()
 pygame.display.init()
@@ -22,6 +23,7 @@ class XP():
 
 class Player():
     SHOOTSPEED = 1000
+    DAMAGE = 5
     def __init__(self,x,y,speedx,speedy):
         self.speed = PLAYERSPEED
         self.x = x
@@ -37,18 +39,21 @@ class Player():
         self.y += round(self.vel.y) 
 
         levelUp()
+        self.speed = PLAYERSPEED
 
 class Projectile():
+    
     def __init__(self,x,y,speedx, speedy):
         self.x = x
         self.y = y
         self.vel = pygame.math.Vector2(speedx, speedy)
         self.speed = 15
         self.rect = None
+        if self.vel.length() > 0:
+            self.vel = self.vel.normalize() * self.speed
 
     def update(self):
-        if self.vel.length() > 0:
-          self.vel = self.vel.normalize() * self.speed
+        
         self.x += round(self.vel.x)
         self.y += round(self.vel.y)
 
@@ -56,11 +61,12 @@ class Projectile():
 class Enemy():
     WIDTH = 10
     HEIGHT = 10
-    def __init__(self,x,y,speed):
+    def __init__(self,x,y,speed, health):
         self.x = x
         self.y = y
         self.speed = speed
         self.rect = None
+        self.health = health
         self.FindDistance()
 
     def update(self):
@@ -106,7 +112,7 @@ def spawnEnemy(n):
         numx = random.randint(0,SCREENWIDTH)
         numy = random.randint(0, 1) * SCREENHEIGHT
 
-    enemy = Enemy(numx, numy, 3)
+    enemy = Enemy(numx, numy, 3, ENEMYHEALTH)
     enemy.rect = pygame.Rect(enemy.x, enemy.y, 25, 25)
     enemies.append(enemy)
 
@@ -124,10 +130,7 @@ def levelUp():
 
         paused = True
 
-        
-
-        print("Level up!")
-    print(currentXP)
+        print("Level up! Need: " + str(XPNeeded))
     
     
 
@@ -149,8 +152,16 @@ pygame.time.set_timer(SPAWN_SPEED, 500) #how fast timer is, in miliseconds
 SHOOT_EVENT = pygame.event.custom_type()
 pygame.time.set_timer(SHOOT_EVENT, player.SHOOTSPEED)
 
+DIFFICULTY_INREASE = pygame.event.custom_type()
+pygame.time.set_timer(DIFFICULTY_INREASE, 15000) # 15 seconds
+
+ENEMYHEALTH = 5
+
+
 
         
+PROJECTILESPEED = 1
+
 
 
 
@@ -160,14 +171,15 @@ xpOrbs = []
 
 enemies = []
 
-for i in range(1):
-    enemy = Enemy(0,0,3)
-    enemy.rect = pygame.Rect(enemy.x,enemy.y, 25, 25)
-    enemies.append(enemy)
-
 clock = pygame.time.Clock()
 
-while True:
+
+
+running = True
+
+while running:
+    
+
    
     if not paused:
         pygame.mouse.set_visible(False)
@@ -180,7 +192,7 @@ while True:
 
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
-                pygame.quit()
+                running = False
 
             keys = pygame.key.get_pressed()
             if keys[pygame.K_a]:
@@ -213,12 +225,18 @@ while True:
 
             elif event.type == SPAWN_SPEED or keys[pygame.K_e]:
                 spawnEnemy(random.randint(1,2))
+
+            elif event.type == DIFFICULTY_INREASE:
+                print("Difficulty increased!")
+                ENEMYHEALTH *= 1.5
+
                 
 
 
         for projectile in projectiles[:]:
             projectile.rect = pygame.Rect(projectile.x, projectile.y, 10, 10)
             pygame.draw.rect(screen, (0,100,0), projectile.rect)
+            projectile.vel *= PROJECTILESPEED
             projectile.update()
 
             if projectile.x < 0 or projectile.x > SCREENWIDTH or projectile.y < 0 or projectile.y > SCREENHEIGHT:
@@ -237,14 +255,16 @@ while True:
         
             for projectile in projectiles:
                 if enemy.rect.colliderect(projectile.rect):
-                    enemies.remove(enemy)
+                    enemy.health -= player.DAMAGE
+                    if enemy.health <= 0:
+                        enemies.remove(enemy)
+                        spawnXP(enemy.rect.centerx, enemy.rect.centery)
                     projectiles.remove(projectile)
-                    spawnXP(enemy.rect.centerx, enemy.rect.centery)
                     break
 
         for orb in xpOrbs:
             orb.rect = pygame.Rect(orb.x, orb.y, orb.SIZE, orb.SIZE)
-            pygame.draw.rect(screen, (173, 216, 230), orb.rect)
+            pygame.draw.rect(screen, (50, 150, 255), orb.rect)
             orb.update()
 
             if player.rect.colliderect(orb.rect):
@@ -266,6 +286,10 @@ while True:
     
     elif paused:
         pygame.mouse.set_visible(True)
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                running = False
         mousePos = pygame.mouse.get_pos()
 
 
@@ -279,10 +303,32 @@ while True:
         option3 = pygame.Rect(475, 250, 50, 50)
         pygame.draw.rect(screen, (255,0,0), option3)
 
+        mouse = pygame.Rect(mousePos[0], mousePos[1], 10, 10)
+        pygame.draw.rect(screen, (255,255,255), mouse)
+        
+
+
+
+        if pygame.mouse.get_pressed()[0]:
+            if mouse.colliderect(option1):
+                PLAYERSPEED = round(PLAYERSPEED * 1.15)
+                print("Increased move speed: " + str(PLAYERSPEED))
+                paused = False
+            elif mouse.colliderect(option2):
+              
+                player.SHOOTSPEED *= 0.75
+                print("Increased shoot speed" + str(player.SHOOTSPEED))
+                pygame.time.set_timer(SHOOT_EVENT, int(player.SHOOTSPEED))
+                paused = False
+            elif mouse.colliderect(option3): # proj skips enemies when fast enough, so change for something else later
+               
+                PROJECTILESPEED += 0.5
+                print("Increased projectile speed" + str(PROJECTILESPEED))
+                paused = False
+                
 
         
-        if pygame.mouse.get_pressed()[0]:
-            print("mouse pressed")
+
 
         
 
@@ -290,3 +336,6 @@ while True:
         pygame.display.flip()
         clock.tick(30)
 
+
+sys.exit()
+pygame.quit()
